@@ -101,6 +101,8 @@ Plugin `dsh-purge-community` 1.7.20 · verified on DSH Desktop 0.2.2-rc.3 / 0.2.
 
 ## Troubleshooting
 
+Use the [offline feedback privacy check](feedback/README.md#english) to prepare a draft before sharing. It extracts known error codes from the log field and lets you mask names in your description. Read the draft before copying it.
+
 ```sh
 purge-community selfcheck --json
 purge-community diagnose

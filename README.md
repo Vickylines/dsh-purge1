@@ -222,6 +222,8 @@ Web 面板默认接受回环地址和宿主配置的监听地址。通过自有�
 
 ## 出问题怎么办
 
+提交反馈前，可以用[反馈隐私检查](docs/feedback/README.md)在本机整理草稿。诊断日志只提取常见错误码，姓名和项目名可以选中隐藏。复制前请读一遍草稿。
+
 ```sh
 purge-community selfcheck --json     # 先看哪一层不是 ok
 purge-community diagnose             # 锚点漂移时看候选位置
