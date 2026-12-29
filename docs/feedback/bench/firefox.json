@@ -1,0 +1,163 @@
+{
+  "engine": "firefox",
+  "version": "155.0",
+  "viewport": {
+    "width": 1280,
+    "height": 820
+  },
+  "cases": {
+    "repeatedLog": {
+      "edits": 30,
+      "bytes": 524288,
+      "labels": 2
+    },
+    "denseText": {
+      "edits": 3,
+      "bytes": 0,
+      "labels": 5120
+    }
+  },
+  "warmups": 1,
+  "trials": 6,
+  "previewMatched": true,
+  "entries": {
+    "before": {
+      "sha256": "384353ef0a0014fd690a021cc1c71b4754db6fc5e698d205cc34204806897a0e",
+      "samples": [
+        {
+          "repeatedLog": {
+            "ms": 100,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 88,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 169,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 97,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 115,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 89,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 109,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 89,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 97,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 102,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 110,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 87,
+            "marks": 5120
+          }
+        }
+      ],
+      "medianMs": {
+        "repeatedLog": 109.5,
+        "denseText": 89
+      }
+    },
+    "after": {
+      "sha256": "767453a1727f2c88ded5abeaa42e469157b839436ddea1357e821b6060094890",
+      "samples": [
+        {
+          "repeatedLog": {
+            "ms": 15,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 46,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 17,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 47,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 15,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 43,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 16,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 45,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 20,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 48,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 16,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 42,
+            "marks": 96
+          }
+        }
+      ],
+      "medianMs": {
+        "repeatedLog": 16,
+        "denseText": 45.5
+      }
+    }
+  }
+}

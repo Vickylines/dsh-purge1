@@ -8,6 +8,8 @@
   <title>反馈隐私检查</title>
   <link rel="stylesheet" href="screen.css">
   <script src="draft.js" defer></script>
+  <script src="strings.js" defer></script>
+  <script src="review.js" defer></script>
   <script src="screen.js" defer></script>
 </head>
 <body>
@@ -68,10 +70,20 @@
         </div>
         <textarea id="log" rows="3" autocomplete="off" spellcheck="false" data-hint="logHint" aria-describedby="log-note" maxlength="524288"></textarea>
         <p class="note" id="log-note" data-t="logNote">只保留常见错误码和 HTTP 4xx、5xx 状态。文件上限 512 KiB。</p>
+        <details id="codes-panel" hidden>
+          <summary><span data-t="codes"></span><span id="signal-count"></span></summary>
+          <p class="note" data-t="codesInfo"></p>
+          <div class="signal-actions">
+            <button type="button" class="quiet" id="include" data-t="include"></button>
+            <button type="button" class="quiet" id="exclude" data-t="exclude"></button>
+          </div>
+          <div id="signal-choices"></div>
+        </details>
         <details id="terms-panel">
           <summary><span data-t="custom">额外隐藏的词</span><span id="term-count"></span></summary>
-          <label class="note" for="terms" data-t="termNote">每行一个，区分大小写，最多 40 个。适合姓名、项目名和内部编号。</label>
+          <label class="note" for="terms" data-t="termNote">每行一个，最多 40 个。适合姓名、项目名和内部编号。</label>
           <textarea id="terms" data-hint="termHint" rows="3" maxlength="2048" autocomplete="off" spellcheck="false"></textarea>
+          <label class="toggle"><input type="checkbox" id="fold"><span data-t="fold"></span></label>
         </details>
       </section>
       <section id="result" aria-labelledby="result-label">
@@ -80,7 +92,20 @@
           <button type="button" class="quiet" id="peek" aria-expanded="true" aria-controls="source"></button>
         </div>
         <div id="status" class="status" role="status" aria-atomic="true"></div>
-        <div id="counts"></div>
+        <div id="counts" role="group" data-aria="review"></div>
+        <section id="inspect" hidden data-aria="review">
+          <div class="walk-head">
+            <strong id="position" role="status"></strong>
+            <button class="quiet" type="button" id="dismiss" data-t="leave"></button>
+          </div>
+          <p id="excerpt" dir="auto"></p>
+          <div class="walk">
+            <button type="button" id="before" data-t="before"></button>
+            <button type="button" id="after" data-t="after"></button>
+            <button type="button" id="locate" data-t="locate"></button>
+          </div>
+          <label class="toggle" id="link-label"><input type="checkbox" id="peers"><span data-t="peers"></span></label>
+        </section>
         <div class="page">
           <div id="blank">
             <svg viewBox="0 0 260 86" fill="none" width="230" aria-hidden="true">
@@ -97,6 +122,11 @@
             <button class="text-button" id="try" type="button" data-t="try">用示例试一遍</button>
           </div>
           <article id="preview" hidden></article>
+        </div>
+        <div id="draft-edits" hidden>
+          <span class="note" data-t="maskHint"></span>
+          <button class="quiet" type="button" id="mask-draft" data-t="maskDraft"></button>
+          <button class="quiet" type="button" id="undo" data-t="undo" hidden></button>
         </div>
         <div class="actions">
           <button id="copy" class="primary" type="button" disabled>

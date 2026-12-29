@@ -12,7 +12,7 @@ import "./draft.js";
 const source = async file => (await readFile(new URL(file, import.meta.url), "utf8")).replaceAll("\r\n", "\n");
 const build = promisify(execFile);
 
-test("standalone file includes exactly the three local assets with a matching policy", async t => {
+test("standalone file includes exactly the five local assets with a matching policy", async t => {
   const folder = await mkdtemp(join(tmpdir(), "feedback-test-"));
   const output = join(folder, "feedback.html");
   const builder = fileURLToPath(new URL("bundle.mjs", import.meta.url));
@@ -28,7 +28,7 @@ test("standalone file includes exactly the three local assets with a matching po
   }
   assert.doesNotMatch(policy, /unsafe-inline|unsafe-eval/);
   const pieces = Array.from(html.matchAll(/<(style|script)>([\s\S]*?)<\/\1>/g), m => m[2]);
-  assert.deepEqual(pieces, await Promise.all(["screen.css", "draft.js", "screen.js"].map(source)));
+  assert.deepEqual(pieces, await Promise.all(["screen.css", "draft.js", "strings.js", "review.js", "screen.js"].map(source)));
   for (const piece of pieces) {
     const hash = createHash("sha256").update(piece).digest("base64");
     assert.ok(policy.includes("'sha256-" + hash + "'"));

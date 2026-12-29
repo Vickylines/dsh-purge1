@@ -1,0 +1,163 @@
+{
+  "engine": "chromium",
+  "version": "153.0.8010.12",
+  "viewport": {
+    "width": 1280,
+    "height": 820
+  },
+  "cases": {
+    "repeatedLog": {
+      "edits": 30,
+      "bytes": 524288,
+      "labels": 2
+    },
+    "denseText": {
+      "edits": 3,
+      "bytes": 0,
+      "labels": 5120
+    }
+  },
+  "warmups": 1,
+  "trials": 6,
+  "previewMatched": true,
+  "entries": {
+    "before": {
+      "sha256": "384353ef0a0014fd690a021cc1c71b4754db6fc5e698d205cc34204806897a0e",
+      "samples": [
+        {
+          "repeatedLog": {
+            "ms": 81.1,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 426.2,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 81,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 469.9,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 79.3,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 399.5,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 82.4,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 415.6,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 80.1,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 434.1,
+            "marks": 5120
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 81.5,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 410.8,
+            "marks": 5120
+          }
+        }
+      ],
+      "medianMs": {
+        "repeatedLog": 81.05,
+        "denseText": 420.9
+      }
+    },
+    "after": {
+      "sha256": "767453a1727f2c88ded5abeaa42e469157b839436ddea1357e821b6060094890",
+      "samples": [
+        {
+          "repeatedLog": {
+            "ms": 7.6,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 100.6,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 7.9,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 120.4,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 10.6,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 142,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 8.9,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 105.8,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 10.2,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 86.9,
+            "marks": 96
+          }
+        },
+        {
+          "repeatedLog": {
+            "ms": 7.8,
+            "marks": 2
+          },
+          "denseText": {
+            "ms": 152.1,
+            "marks": 96
+          }
+        }
+      ],
+      "medianMs": {
+        "repeatedLog": 8.4,
+        "denseText": 113.1
+      }
+    }
+  }
+}

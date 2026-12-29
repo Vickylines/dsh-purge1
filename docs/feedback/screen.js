@@ -1,52 +1,18 @@
 (() => {
   const byId = id => document.getElementById(id);
-  const { compose, limits, words } = globalThis.FeedbackDraft;
+  const { session, limits, words } = globalThis.FeedbackDraft;
   const fields = ["category", "system", "story", "expected", "log", "terms"];
-  const text = {
-    title: ["反馈隐私检查", "Feedback privacy check"],
-    subtitle: ["在本机整理。分享前，请读一遍草稿。", "Processed on this device. Read your draft before sharing."],
-    tools: ["工具", "Tools"], sample: ["试用示例", "Try example"], back: ["返回我的原文", "Back to my text"],
-    clear: ["清空", "Clear"], sampleInfo: ["虚构示例，返回后可继续编辑你的原文。", "You’re editing an example. Return to your text at any time."],
-    source: ["原文", "Original"], hideSelection: ["隐藏选中文字", "Mask selection"],
-    category: ["反馈类型", "Feedback type"], problem: ["问题报告", "Problem report"],
-    idea: ["改进建议", "Suggestion"], docs: ["文档反馈", "Documentation feedback"],
-    other: ["使用反馈", "General feedback"], system: ["使用环境", "Environment"], skip: ["省略", "Omit"],
-    story: ["实际情况", "What happened"], storyHint: ["做了什么？在哪一步遇到了问题？", "What did you do? What happened next?"],
-    expected: ["期望结果", "Expected result"], expectedHint: ["写下你希望看到的结果", "What should have happened?"],
-    log: ["诊断日志", "Diagnostic log"], import: ["读入文件", "Read a file"],
-    logHint: ["可选，粘贴相关日志片段", "Optional. Paste a short log excerpt."],
-    logNote: ["只保留常见错误码和 HTTP 4xx、5xx 状态。文件上限 512 KiB。", "Only known error codes and HTTP 4xx or 5xx statuses are included. File limit 512 KiB."],
-    custom: ["额外隐藏的词", "Custom words to mask"],
-    termNote: ["每行一个，区分大小写，最多 40 个。适合姓名、项目名和内部编号。", "One per line, case sensitive, up to 40. Try names, projects or internal IDs."],
-    termHint: ["例如，北岸项目", "For example, Northbank"],
-    jump: ["查看草稿", "See draft"], result: ["分享草稿", "Shareable draft"],
-    only: ["只看草稿", "Hide original"], edit: ["返回编辑", "Edit original"],
-    blankTitle: ["写下经过，草稿会同步更新", "Your draft will appear here"],
-    blankInfo: ["邮箱、链接和常见本机路径会换成代称。还可以自己选中要隐藏的文字。", "Email addresses, links and common local paths become labels. Select other words to mask them too."],
-    try: ["用示例试一遍", "Try the example"], copy: ["复制草稿", "Copy draft"],
-    download: ["保存 Markdown", "Save Markdown"],
-    manual: ["选中文本后按系统复制键", "Use your system copy shortcut on this selection."],
-    check: ["请再看一遍人名、单位和业务细节。复制和下载只包含草稿正文。", "Review names, organizations and business details. Copy and download include only the draft."],
-    clearTitle: ["清空这一份原文和草稿？", "Clear this text and draft?"],
-    clearInfo: ["这会清除本次输入、日志和隐藏词。", "This removes the current text, log and custom words."],
-    keep: ["继续编辑", "Keep editing"], empty: ["可从实际情况或诊断日志开始。", "Start with a description or a log."],
-    noHints: ["识别出 0 个常见错误码，请补充实际情况。", "No known codes found. Describe what happened."],
-    noReplacement: ["原文照录，请检查专有名称。", "Text kept as written. Review any names."],
-    copied: ["已复制草稿", "Draft copied"], saved: ["已生成草稿文件", "Draft file created"],
-    selection: ["请先在实际情况或期望结果中选中文字。", "First select text in What happened or Expected result."],
-    masked: ["已加入隐藏词，所有相同文字都会替换。", "Added to custom words. All exact matches are masked."],
-    wordLimit: ["隐藏词最多 40 个，共 2,048 个字符。请缩短后再生成草稿。", "Use at most 40 terms and 2,048 characters to create a draft."],
-    logLimit: ["请选取 512 KiB 以内的 UTF-8 文本文件。", "Choose a UTF-8 text file up to 512 KiB."],
-    loaded: ["日志已读入，请查看诊断线索。", "Log loaded. Review the hints in your draft."],
-    pending: ["正在读入日志", "Reading log"],
-    over: ["请缩短本段后再粘贴，以保留完整内容。", "Shorten this text before pasting to keep it intact."],
-    original: ["已返回原文", "Back to your text"],
-    cleared: ["已清空这一份草稿", "This draft was cleared"],
-  };
+  const text = globalThis.FeedbackStrings;
 
   let english = false;
   const t = key => text[key][Number(english)];
-  const values = () => Object.fromEntries(fields.map(id => [id, byId(id).value]));
+  const model = session();
+  const review = FeedbackReview({ byId, t, english: () => english, locate, mask: maskValue, announce });
+  let undoMasks = [], omitted = new Set(), codes = [], markdown = "", revision = 0;
+  const values = () => ({
+    ...Object.fromEntries(fields.map(id => [id, byId(id).value])),
+    fold: byId("fold").checked, undoMasks, omitted, reading,
+  });
   let myText, sample = false, reading = false, version = 0, noticeTimer;
   let lastText = byId("story");
   function announce(message) {
@@ -66,16 +32,52 @@
     expected: "再次导出北岸的笔记，只给 lin@example.test 发一封完成提醒。",
     log: "2026-06-08 11:12 HTTP/2 503  replica=sample\nETIMEDOUT  https://local.example.test/jobs/4\nETIMEDOUT  retry=1",
   };
-  function report() {
-    return compose(values(), english ? "en" : "zh");
+  function readLog() {
+    codes = model.readLog(byId("log").value);
+    const box = byId("signal-choices");
+    const fragment = document.createDocumentFragment();
+    for (const { code, count } of codes) {
+      const label = document.createElement("label");
+      label.className = "toggle";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.checked = !omitted.has(code);
+      input.value = code;
+      input.onchange = () => {
+        if (input.checked) omitted.delete(code);
+        else omitted.add(code);
+        render();
+      };
+      label.append(input, code + " (" + count + ")");
+      fragment.append(label);
+    }
+    box.replaceChildren(fragment);
+    byId("codes-panel").hidden = !codes.length;
   }
-  function node(name, value) {
-    const el = document.createElement(name);
-    el.textContent = value;
-    return el;
+  function selectCodes(include) {
+    for (const item of byId("signal-choices").querySelectorAll("input")) {
+      item.checked = include;
+      if (include) omitted.delete(item.value);
+      else omitted.add(item.value);
+    }
+    render();
+  }
+  byId("include").onclick = () => selectCodes(true);
+  byId("exclude").onclick = () => selectCodes(false);
+  byId("fold").onchange = render;
+
+  function report() {
+    return model.inspect({
+      story: byId("story").value, expected: byId("expected").value,
+      system: byId("system").value, category: byId("category").value,
+      terms: byId("terms").value, fold: byId("fold").checked, omit: omitted,
+    }, english ? "en" : "zh");
   }
   function describe(sheet) {
-    if (!sheet.hasContent) return byId("log").value.trim() ? t("noHints") : t("empty");
+    if (!sheet.hasContent) {
+      if (codes.length) return t("omitted");
+      return byId("log").value.trim() ? t("noHints") : t("empty");
+    }
     const n = sheet.replacements, k = sheet.hints.length;
     if (!n && !k) return t("noReplacement");
     const details = [];
@@ -84,44 +86,33 @@
     return details.join(english ? ", " : "，");
   }
   function render() {
-    const preview = byId("preview");
+    revision++;
     const status = byId("status");
-    const counts = byId("counts");
     const count = byId("term-count");
     byId("manual").value = "";
     byId("manual").hidden = byId("manual-label").hidden = true;
-    preview.replaceChildren();
-    counts.replaceChildren();
+    byId("undo").hidden = !undoMasks.length;
+    const included = codes.filter(item => !omitted.has(item.code)).length;
+    byId("signal-count").textContent = codes.length ? included + " / " + codes.length : "";
     count.textContent = "";
-    let sheet;
+    let result;
     try {
-      sheet = report();
+      result = report();
       status.className = "status";
-      const length = words(byId("terms").value).length;
-      count.textContent = length || "";
+      status.textContent = describe(result.sheet);
+      count.textContent = words(byId("terms").value).length || "";
     } catch (e) {
       if (!(e instanceof RangeError)) throw e;
       status.className = "status error";
       status.textContent = t("wordLimit");
     }
-    const ready = Boolean(sheet?.hasContent);
+    const ready = Boolean(result?.sheet.hasContent);
+    markdown = result?.sheet.markdown ?? "";
     byId("copy").disabled = byId("download").disabled = !ready;
     byId("blank").hidden = ready;
     byId("try").hidden = sample;
     byId("peek").disabled = !ready && !reading;
-    preview.hidden = !ready;
-    if (!sheet) return;
-    status.textContent = describe(sheet);
-    if (!ready) return;
-    for (const { label, count } of sheet.counts) counts.append(node("span", label + " × " + count));
-    preview.append(node("h3", sheet.title));
-    for (const { key, label, parts } of sheet.blocks) {
-      const body = document.createElement("p");
-      body.dir = "auto";
-      if (key === "codes") body.className = "hints";
-      for (const part of parts) body.append(part.kind ? node("mark", part.text) : document.createTextNode(part.text));
-      preview.append(node("h4", label), body);
-    }
+    review.render(result);
   }
 
   function refreshLabels() {
@@ -144,15 +135,18 @@
     byId("source").hidden = only;
     byId("peek").setAttribute("aria-expanded", String(!only));
     byId("peek").textContent = t(only ? "edit" : "only");
-    render();
   }
   function replaceForm(data) {
     version++;
     for (const id of fields) byId(id).value = data[id];
     byId("file").value = "";
-    byId("terms-panel").open = false;
+    byId("fold").checked = data.fold ?? false;
+    omitted = data.omitted ?? new Set();
+    undoMasks = data.undoMasks ?? [];
+    byId("terms-panel").open = byId("codes-panel").open = false;
+    readLog();
     lastText = byId("story");
-    showDraft(false);
+    showDraft(Boolean(data.reading));
     refreshLabels();
   }
   function toggleSample(event) {
@@ -168,7 +162,8 @@
   for (const id of fields) {
     const field = byId(id);
     field.addEventListener("input", () => {
-      if (id === "log") version++;
+      if (id === "log") { version++; readLog(); }
+      if (id === "terms") undoMasks = [];
       render();
     });
     if (field.tagName === "TEXTAREA") field.addEventListener("paste", event => {
@@ -186,28 +181,66 @@
   byId("sample").onclick = byId("try").onclick = toggleSample;
   byId("language").onclick = () => {
     const original = example();
-    const pristineExample = sample && fields.every(id => byId(id).value === original[id]);
+    const pristineExample = sample && !byId("fold").checked && !omitted.size && !undoMasks.length && fields.every(id => byId(id).value === original[id]);
     english = !english;
     if (pristineExample) replaceForm(example());
     else refreshLabels();
   };
+  function locate({ key, from, to }) {
+    if (reading) showDraft(false);
+    const field = byId(key);
+    field.focus({ preventScroll: true });
+    field.setSelectionRange(from, to);
+    // WebKit selects the text without scrolling a long textarea. Measure
+    // a prefix at the same width so soft wrapping counts as well as newlines.
+    if (field.scrollHeight > field.clientHeight) {
+      const ruler = document.createElement("textarea");
+      ruler.className = "ruler";
+      ruler.tabIndex = -1;
+      ruler.autocomplete = "off";
+      ruler.spellcheck = false;
+      ruler.setAttribute("aria-hidden", "true");
+      ruler.style.width = field.getBoundingClientRect().width + "px";
+      ruler.value = field.value.slice(0, from + 1);
+      field.after(ruler);
+      field.scrollTop = ruler.scrollHeight - field.clientHeight / 2;
+      ruler.remove();
+    }
+    field.scrollIntoView({ block: "center" });
+    announce(t("shown"));
+  }
   byId("mask").onclick = () => {
     const item = lastText.value.slice(lastText.selectionStart, lastText.selectionEnd).trim();
     if (!item) { announce(t("selection")); lastText.focus(); return; }
+    maskValue(item);
+  };
+  function maskValue(item) {
+    const previous = byId("terms").value;
     try {
-      const all = words(byId("terms").value + "\n" + item);
+      const current = words(previous);
+      const all = words([...new Set(current.concat(words(item)))].join("\n"));
+      if (all.length === current.length) return announce(t("repeat"));
+      undoMasks.push(previous);
       byId("terms").value = all.join("\n");
       render();
       announce(t("masked"));
     } catch (e) {
       if (!(e instanceof RangeError)) throw e;
       announce(t("wordLimit"));
+      if (reading) return;
       byId("terms-panel").open = true;
       byId("terms").focus();
     }
+  }
+  byId("undo").onclick = () => {
+    byId("terms").value = undoMasks.pop();
+    render();
+    if (!undoMasks.length) byId("mask-draft").focus();
+    announce(t("undone"));
   };
   byId("peek").onclick = () => {
     showDraft(!reading);
+    render();
     byId(reading ? "result-label" : "story").focus();
   };
   byId("jump").onclick = () => {
@@ -227,6 +260,7 @@
       if (ticket !== version) return;
       if (data.includes("\0")) return announce(t("logLimit"));
       byId("log").value = data;
+      readLog();
       render();
       announce(t("loaded"));
     } catch {
@@ -235,13 +269,13 @@
   };
 
   byId("copy").onclick = async () => {
-    const { markdown } = report();
+    const current = revision;
     try {
       await navigator.clipboard.writeText(markdown);
-      announce(t("copied"));
+      if (current === revision) announce(t("copied"));
     } catch {
       const fallback = byId("manual");
-      if (byId("copy").disabled || report().markdown !== markdown) return;
+      if (current !== revision) return;
       fallback.value = markdown;
       fallback.hidden = byId("manual-label").hidden = false;
       fallback.focus();
@@ -249,7 +283,7 @@
     }
   };
   byId("download").onclick = () => {
-    const url = URL.createObjectURL(new Blob([report().markdown], { type: "text/markdown;charset=utf-8" }));
+    const url = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
     const link = document.createElement("a");
     link.download = english ? "feedback.md" : "反馈草稿.md";
     link.href = url;
@@ -268,6 +302,8 @@
   };
   window.addEventListener("pagehide", () => {
     sample = false;
+    clearTimeout(noticeTimer);
+    byId("message").textContent = "";
     myText = undefined;
     replaceForm(empty());
   });

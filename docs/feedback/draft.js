@@ -40,20 +40,62 @@ globalThis.FeedbackDraft = (() => {
     "ERR_CONNECTION_RESET", "ERR_CONNECTION_REFUSED", "ERR_TIMED_OUT",
     "ERR_NAME_NOT_RESOLVED", "ERR_CERT_DATE_INVALID", "ERR_INTERNET_DISCONNECTED",
   ]);
-  function diagnose(log) {
+  function summarizeLog(log) {
     if (log.length > limits.log) throw new RangeError("log");
-    const found = new Set();
+    const found = new Map();
     const pattern = /\bHTTP(?:\/\d(?:\.\d)?)?[\s:=]+([45]\d\d)\b|\b[A-Z][A-Z0-9_]{2,38}\b/gi;
     for (const hit of log.matchAll(pattern)) {
-      if (hit[1]) found.add("HTTP " + hit[1]);
-      else if (signals.has(hit[0])) found.add(hit[0]);
+      const code = hit[1] ? "HTTP " + hit[1] : hit[0];
+      if (hit[1] || signals.has(code)) found.set(code, (found.get(code) ?? 0) + 1);
     }
-    return [...found];
+    return Array.from(found, ([code, count]) => ({ code, count }));
+  }
+
+  function diagnose(log) {
+    return summarizeLog(log).map(item => item.code);
   }
 
   function clean(value) {
     return value.replace(/\r\n?|\u2028|\u2029/g, "\n")
-      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/gu, "");
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u200b\u200c\u200e\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/gu, "");
+  }
+  // Compare common full-width spellings without changing how the original
+  // sentence is printed. Keep Chinese punctuation as a phrase boundary.
+  function canonical(value) {
+    return value.normalize("NFC").replace(/[\u200d\ufe00-\ufe0f]/gu, "")
+      .replace(/[！-＋－-：＜-～]/gu, ch => String.fromCharCode(ch.charCodeAt(0) - 0xfee0));
+  }
+  const lowerEnglish = value => value.replace(/[A-Z]/g, ch => ch.toLowerCase());
+  const segmenter = new Intl.Segmenter("und", { granularity: "grapheme" });
+
+  // Coordinates on the reading copy and the matching copy both point to
+  // complete graphemes in the original textarea. Offsets use UTF-16 units.
+  function project(raw) {
+    const value = raw.trim();
+    const padding = raw.length - raw.trimStart().length;
+    if (/^[\t\n\x20-\x7e\u4e00-\u9fff，。；、：（）]*$/u.test(value)) {
+      return {
+        plain: value, matching: canonical(value),
+        locate: hit => ({ ...hit, from: padding + hit.start, to: padding + hit.end }),
+      };
+    }
+    let plain = "", matching = "";
+    const cells = [];
+    for (const { segment, index } of segmenter.segment(value)) {
+      const visible = clean(segment);
+      const piece = /\p{Extended_Pictographic}/u.test(visible) ? visible : visible.replace(/\u200d/g, "");
+      const match = canonical(piece);
+      const cell = { start: plain.length, end: plain.length + piece.length,
+        from: padding + index, to: padding + index + segment.length };
+      for (let i = 0; i < match.length; i++) cells.push(cell);
+      matching += match;
+      plain += piece;
+    }
+    function locate({ start, end, kind }) {
+      const first = cells[start], last = cells[end - 1];
+      return { kind, start: first.start, end: last.end, from: first.from, to: last.to };
+    }
+    return { plain, matching, locate };
   }
   function words(value) {
     if (value.length > limits.terms) throw new RangeError("terms");
@@ -77,7 +119,7 @@ globalThis.FeedbackDraft = (() => {
     ["contact", /@[\p{L}\p{N}_.-]{2,64}/gu],
   ];
 
-  function ranges(text, extras) {
+  function ranges(text, extras, caseFold) {
     const spans = [];
     const add = (start, end, kind) => spans.push({ start, end, kind });
     for (const hit of text.matchAll(privateFields)) {
@@ -110,10 +152,11 @@ globalThis.FeedbackDraft = (() => {
     if (extras.length) {
       // Keep the longest literal at each offset. Thousands of overlapping
       // matches still take at most one span per character.
-      const ends = new Uint16Array(text.length);
+      const content = caseFold ? lowerEnglish(text) : text;
+      const ends = new Uint16Array(content.length);
       for (const term of extras) {
         let from = 0;
-        while ((from = text.indexOf(term, from)) >= 0) {
+        while ((from = content.indexOf(term, from)) >= 0) {
           ends[from] = Math.max(ends[from], from + term.length);
           from++;
         }
@@ -126,22 +169,29 @@ globalThis.FeedbackDraft = (() => {
         add(start, end, "custom");
       }
     }
-    spans.sort((a, b) => a.start - b.start || b.end - a.end);
+    return merge(spans.sort((a, b) => a.start - b.start || b.end - a.end));
+  }
+
+  function merge(spans) {
     const merged = [];
     for (const span of spans) {
       const last = merged.at(-1);
       if (last && span.start < last.end) {
         last.end = Math.max(last.end, span.end);
+        if (span.to !== undefined) last.to = Math.max(last.to, span.to);
         if (order.indexOf(span.kind) < order.indexOf(last.kind)) last.kind = span.kind;
       } else merged.push(span);
     }
     return merged;
   }
 
-  function compose(data, language = "zh") {
+  function build(data, language, diagnostics) {
     const n = language === "en" ? 1 : 0;
     const title = (Object.hasOwn(categories, data.category) ? categories[data.category] : categories.other)[n];
-    const extras = words(data.terms ?? "");
+    const fold = Boolean(data.fold);
+    const norm = value => fold ? lowerEnglish(canonical(value)) : canonical(value);
+    const extras = [...new Set(words(data.terms ?? "").map(norm).filter(Boolean))];
+    const locations = [];
     const counters = {};
     const aliases = new Map();
     const blocks = [];
@@ -153,21 +203,24 @@ globalThis.FeedbackDraft = (() => {
     for (const key of ["story", "expected"]) {
       const raw = data[key] ?? "";
       if (raw.length > limits[key]) throw new RangeError(key);
-      const source = clean(raw).trim();
-      if (!source) continue;
+      const { plain: source, matching, locate } = project(raw);
+      if (!source.trim()) continue;
+      const redactions = merge(ranges(matching, extras, fold).map(locate));
       const parts = [];
       let pos = 0;
-      for (const { start, end, kind } of ranges(source, extras)) {
+      for (const { start, end, kind, from, to } of redactions) {
         if (pos < start) parts.push({ text: source.slice(pos, start) });
         const label = kinds[kind][n];
         let text = label;
         if (kind !== "credential" && kind !== "private") {
           if (!aliases.has(kind)) aliases.set(kind, new Map());
           const group = aliases.get(kind);
-          const original = source.slice(start, end);
+          const value = source.slice(start, end);
+          const original = kind === "custom" ? norm(value) : canonical(value);
           if (!group.has(original)) group.set(original, group.size + 1);
           text += " " + group.get(original);
         }
+        locations.push({ key, part: parts.length, from, to });
         parts.push({ text: n ? "[" + text + "]" : "〔" + text + "〕", kind });
         counters[kind] = (counters[kind] ?? 0) + 1;
         replacements++;
@@ -176,7 +229,8 @@ globalThis.FeedbackDraft = (() => {
       if (pos < source.length) parts.push({ text: source.slice(pos) });
       block(key, parts);
     }
-    const hints = diagnose(data.log ?? "");
+    const excluded = new Set(data.omit ?? []);
+    const hints = diagnostics.filter(item => !excluded.has(item.code)).map(item => item.code);
     if (hints.length) block("codes", [{ text: hints.join("  /  ") }]);
     const hasContent = blocks.some(b => b.key !== "system");
     const lines = ["# " + title];
@@ -186,7 +240,26 @@ globalThis.FeedbackDraft = (() => {
       lines.push("", "## " + label, "", ...content);
     }
     const counts = Object.entries(counters).map(([key, count]) => ({ key, label: kinds[key][n], count }));
-    return { title, blocks, counts, replacements, hints, hasContent, markdown: hasContent ? lines.join("\n") + "\n" : "" };
+    const sheet = { title, blocks, counts, replacements, hints, hasContent, markdown: hasContent ? lines.join("\n") + "\n" : "" };
+    return { sheet, locations, diagnostics };
   }
-  return Object.freeze({ compose, diagnose, words, limits: Object.freeze(limits) });
+
+  function inspect(data, language = "zh") {
+    return build(data, language, summarizeLog(data.log ?? ""));
+  }
+
+  function compose(data, language = "zh") {
+    return inspect(data, language).sheet;
+  }
+
+  // A log can dwarf both text fields. This closure holds only the current
+  // list of known codes and counts. The raw log stays in its own input.
+  function session() {
+    let codes = [];
+    return {
+      readLog(value) { codes = summarizeLog(value); return codes; },
+      inspect(data, language = "zh") { return build(data, language, codes); },
+    };
+  }
+  return Object.freeze({ compose, inspect, session, diagnose, words, limits: Object.freeze(limits) });
 })();
