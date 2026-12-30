@@ -1,0 +1,63 @@
+{
+  "engine": "chromium",
+  "version": "153.0.8010.12",
+  "w": 3840,
+  "h": 2160,
+  "inputBytes": 379345,
+  "outputBytes": 342433,
+  "masks": 18,
+  "verifiedPixels": 313200,
+  "unit": "ms",
+  "warmup": 1,
+  "runs": 7,
+  "median": {
+    "open": 32.6,
+    "find": 32.1,
+    "preview": 84.5,
+    "total": 149.5
+  },
+  "samples": [
+    {
+      "open": 31.2,
+      "find": 32,
+      "preview": 86.3,
+      "total": 149.5
+    },
+    {
+      "open": 32.6,
+      "find": 34.3,
+      "preview": 84.5,
+      "total": 151.4
+    },
+    {
+      "open": 33.5,
+      "find": 47.4,
+      "preview": 95.8,
+      "total": 176.7
+    },
+    {
+      "open": 35.1,
+      "find": 29.8,
+      "preview": 66.7,
+      "total": 131.6
+    },
+    {
+      "open": 31.9,
+      "find": 32.8,
+      "preview": 68.1,
+      "total": 132.8
+    },
+    {
+      "open": 34.4,
+      "find": 32.1,
+      "preview": 94.6,
+      "total": 161.1
+    },
+    {
+      "open": 30.7,
+      "find": 29.2,
+      "preview": 78,
+      "total": 137.9
+    }
+  ]
+}

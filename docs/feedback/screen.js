@@ -7,6 +7,7 @@
   let english = false;
   const t = key => text[key][Number(english)];
   const model = session();
+  const screenshots = FeedbackScreenshots({ t, english: () => english, byId });
   const review = FeedbackReview({ byId, t, english: () => english, locate, mask: maskValue, announce });
   let undoMasks = [], omitted = new Set(), codes = [], markdown = "", revision = 0;
   const values = () => ({
@@ -127,6 +128,7 @@
     byId("sample").textContent = t(sample ? "back" : "sample");
     byId("sample-info").hidden = !sample;
     byId("subtitle").hidden = sample;
+    screenshots.switchDraft(sample);
     render();
   }
   function showDraft(only) {
@@ -296,12 +298,14 @@
   byId("keep").onclick = () => dialog.close();
   byId("confirm").onclick = () => {
     dialog.close();
+    screenshots.clear();
     replaceForm(empty());
     byId("story").focus();
     announce(t("cleared"));
   };
   window.addEventListener("pagehide", () => {
     sample = false;
+    screenshots.clearAll();
     clearTimeout(noticeTimer);
     byId("message").textContent = "";
     myText = undefined;
@@ -311,4 +315,8 @@
   english = initial.get("lang") === "en";
   replaceForm(empty());
   if (initial.has("example")) toggleSample();
+  if (initial.has("image")) {
+    byId("shot-launch").focus();
+    byId("shot-launch").click();
+  }
 })();

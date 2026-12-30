@@ -10,6 +10,12 @@
   <script src="draft.js" defer></script>
   <script src="strings.js" defer></script>
   <script src="review.js" defer></script>
+  <script src="marks.js" defer></script>
+  <script src="picture.js" defer></script>
+  <script src="twins.js" defer></script>
+  <script src="example.js" defer></script>
+  <script src="surface.js" defer></script>
+  <script src="screenshot.js" defer></script>
   <script src="screen.js" defer></script>
 </head>
 <body>
@@ -27,6 +33,7 @@
     </div>
     <nav aria-label="工具" data-aria="tools">
       <button id="sample" type="button" class="quiet"></button>
+      <button id="shot-launch" type="button" aria-haspopup="dialog" aria-controls="shot"></button>
       <button id="reset" type="button" class="quiet" data-t="clear">清空</button>
       <button id="language" type="button" class="lang" lang="en">English</button>
     </nav>
@@ -143,6 +150,105 @@
     <div id="message" role="status" aria-atomic="true"></div>
     <noscript>请启用浏览器脚本后在本机处理文字。 Enable scripts for local processing.</noscript>
   </main>
+  <dialog id="shot" aria-labelledby="shot-title">
+    <header class="shot-head">
+      <div>
+        <h2 id="shot-title" data-t="shotTitle"></h2>
+        <span id="shot-tag" data-t="shotSample"></span>
+      </div>
+      <div>
+        <input id="shot-file" type="file" hidden accept="image/png,image/jpeg">
+        <button type="button" id="shot-open" data-t="shotOpen" autofocus></button>
+        <button type="button" id="shot-clear" class="quiet" data-t="shotClear" hidden></button>
+        <button type="button" id="shot-close" class="quiet" data-t="shotClose"></button>
+      </div>
+    </header>
+    <p class="shot-guide" id="shot-guide" data-t="shotGuide"></p>
+    <div id="shot-body">
+      <div class="shot-gallery">
+        <div id="shot-viewport">
+          <div id="shot-paper">
+            <canvas id="shot-canvas" aria-describedby="shot-help" data-aria="shotCanvas" tabindex="0"></canvas>
+            <div id="shot-hits" aria-hidden="true" hidden></div>
+            <div id="shot-edge" hidden aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="shot-bar">
+          <span id="shot-size"></span>
+          <div>
+            <select id="shot-zoom" data-aria="shotZoom">
+              <option value="0" data-t="shotFit"></option>
+              <option value="1">100%</option>
+              <option value="2">200%</option>
+              <option value="4">400%</option>
+            </select>
+            <button id="shot-pan" type="button" aria-pressed="false" data-t="shotPan"></button>
+          </div>
+        </div>
+      </div>
+      <section class="shot-side" aria-labelledby="shot-mode">
+        <div class="shot-side-head">
+          <h3 id="shot-mode"></h3>
+          <button id="shot-find" type="button" data-t="shotFind" disabled></button>
+          <button id="shot-back" type="button" data-t="shotBack" hidden></button>
+        </div>
+        <div id="shot-edit">
+          <div id="shot-practice">
+            <p data-t="shotPractice"></p>
+            <div class="shot-row">
+              <button id="shot-email" type="button" data-t="shotEmail"></button>
+              <button id="shot-name" type="button" data-t="shotName"></button>
+            </div>
+          </div>
+          <p id="shot-help" data-t="shotHelp"></p>
+          <div class="shot-row" id="shot-actions">
+            <button id="shot-add" type="button" data-t="shotAdd"></button>
+            <button id="shot-undo" type="button" data-t="shotUndo"></button>
+            <button id="shot-redo" type="button" data-t="shotRedo"></button>
+          </div>
+          <div id="shot-rect" hidden>
+            <div class="shot-row">
+              <select id="shot-list" data-aria="shotList"></select>
+              <button type="button" id="shot-remove" class="quiet" data-t="shotRemove"></button>
+            </div>
+            <div class="shot-grid">
+              <label><span data-t="shotX"></span><input type="number" id="shot-x" inputmode="numeric" min="0" autocomplete="off"></label>
+              <label><span data-t="shotY"></span><input type="number" id="shot-y" inputmode="numeric" min="0" autocomplete="off"></label>
+              <label><span data-t="shotW"></span><input type="number" id="shot-w" inputmode="numeric" min="1" autocomplete="off"></label>
+              <label><span data-t="shotH"></span><input type="number" id="shot-h" inputmode="numeric" min="1" autocomplete="off"></label>
+            </div>
+          </div>
+        </div>
+        <div id="shot-found" hidden>
+          <p id="shot-matched"></p>
+          <div id="shot-detail">
+            <canvas id="shot-crop" width="0" height="0" aria-hidden="true"></canvas>
+          </div>
+          <p data-t="shotLook"></p>
+          <div id="shot-visit" hidden>
+            <div class="shot-row">
+              <button type="button" id="shot-less" data-t="shotLess"></button>
+              <button type="button" id="shot-more" data-t="shotMore"></button>
+            </div>
+            <button type="button" id="shot-one" data-t="shotOne"></button>
+          </div>
+          <p id="shot-group-note" data-t="shotUndoTip"></p>
+        </div>
+        <div id="shot-proof" hidden>
+          <svg width="42" height="42" aria-hidden="true" viewBox="0 0 40 40" fill="none"><circle cx="20" cy="20" r="18" fill="#d1f3e6"/><path d="M11 21l6 6L30 13" stroke="#106951" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <p id="shot-count"></p>
+          <p data-t="shotProof"></p>
+        </div>
+      </section>
+    </div>
+    <footer class="shot-footer">
+      <div id="shot-status" role="status" aria-atomic="true"></div>
+      <button id="shot-stop" type="button" data-t="shotStop" hidden></button>
+      <button id="shot-all" class="primary" type="button" hidden></button>
+      <button id="shot-finish" class="primary" type="button" data-t="shotFinish"></button>
+      <button id="shot-save" class="primary" type="button" data-t="shotSave" hidden></button>
+    </footer>
+  </dialog>
   <dialog id="clear-dialog" aria-labelledby="clear-title">
     <h2 id="clear-title" data-t="clearTitle">清空这一份原文和草稿？</h2>
     <p data-t="clearInfo">这会清除本次输入、日志和隐藏词。</p>

@@ -1,0 +1,63 @@
+{
+  "engine": "firefox",
+  "version": "155.0",
+  "w": 3840,
+  "h": 2160,
+  "inputBytes": 234818,
+  "outputBytes": 213686,
+  "masks": 18,
+  "verifiedPixels": 313200,
+  "unit": "ms",
+  "warmup": 1,
+  "runs": 7,
+  "median": {
+    "open": 43,
+    "find": 58,
+    "preview": 83,
+    "total": 187
+  },
+  "samples": [
+    {
+      "open": 40,
+      "find": 58,
+      "preview": 88,
+      "total": 186
+    },
+    {
+      "open": 43,
+      "find": 58,
+      "preview": 81,
+      "total": 182
+    },
+    {
+      "open": 51,
+      "find": 60,
+      "preview": 85,
+      "total": 196
+    },
+    {
+      "open": 43,
+      "find": 58,
+      "preview": 86,
+      "total": 187
+    },
+    {
+      "open": 52,
+      "find": 62,
+      "preview": 83,
+      "total": 197
+    },
+    {
+      "open": 41,
+      "find": 57,
+      "preview": 80,
+      "total": 178
+    },
+    {
+      "open": 52,
+      "find": 63,
+      "preview": 82,
+      "total": 197
+    }
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "engine": "webkit",
+  "version": "26.6",
+  "w": 3840,
+  "h": 2160,
+  "inputBytes": 182984,
+  "outputBytes": 160517,
+  "masks": 18,
+  "verifiedPixels": 313200,
+  "unit": "ms",
+  "warmup": 1,
+  "runs": 7,
+  "median": {
+    "open": 87,
+    "find": 78,
+    "preview": 206,
+    "total": 368
+  },
+  "samples": [
+    {
+      "open": 86,
+      "find": 78,
+      "preview": 204,
+      "total": 368
+    },
+    {
+      "open": 85,
+      "find": 74,
+      "preview": 205,
+      "total": 364
+    },
+    {
+      "open": 87,
+      "find": 78,
+      "preview": 215,
+      "total": 380
+    },
+    {
+      "open": 88,
+      "find": 86,
+      "preview": 211,
+      "total": 385
+    },
+    {
+      "open": 90,
+      "find": 71,
+      "preview": 201,
+      "total": 362
+    },
+    {
+      "open": 85,
+      "find": 77,
+      "preview": 206,
+      "total": 368
+    },
+    {
+      "open": 89,
+      "find": 83,
+      "preview": 225,
+      "total": 397
+    }
+  ]
+}
